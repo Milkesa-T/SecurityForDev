@@ -1,0 +1,11 @@
+{
+  "name": "tabletap-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TableTap - Intentionally Vulnerable QR-Code Restaurant Ordering App for Secure Development Workshops",
+  "scripts": {
+    "test:all": "node tests/run-all.js",
+    "reset": "docker compose down -v && docker compose up --build -d",
+    "reseed": "docker compose exec api node src/seed.js"
+  }
+}

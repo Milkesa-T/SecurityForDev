@@ -1,0 +1,84 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - internal_net
+    # Bound to 127.0.0.1 only for local debugging if needed
+    ports:
+      - "127.0.0.1:27017:27017"
+
+  internal-service:
+    build: ./internal-service
+    restart: unless-stopped
+    networks:
+      - internal_net
+    # Intentionally NOT published to host; reachable only via Docker internal network (SSRF demo)
+
+  evil-site:
+    build: ./evil-site
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4000:4000"
+    networks:
+      - public_net
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      - mongo
+      - internal-service
+    ports:
+      - "127.0.0.1:3001:3001"
+    environment:
+      - PORT=3001
+      - MONGO_URI=mongodb://mongo:27017/tabletap
+      - SQLITE_PATH=/app/data/sales.db
+      - LOG_FILE_PATH=/app/logs/security.jsonl
+      - INTERNAL_SERVICE_URL=http://internal-service:5000
+      - CORS_ORIGIN=http://127.0.0.1:5173
+      - SESSION_SECRET=${SESSION_SECRET:-tabletap-dev-secret-do-not-use-in-prod}
+      - SECURE_IDOR=${SECURE_IDOR:-false}
+      - SECURE_SESSION=${SECURE_SESSION:-false}
+      - SECURE_XSS=${SECURE_XSS:-false}
+      - SECURE_NOSQL=${SECURE_NOSQL:-false}
+      - SECURE_SQL=${SECURE_SQL:-false}
+      - SECURE_AUTH=${SECURE_AUTH:-false}
+      - SECURE_ROLES=${SECURE_ROLES:-false}
+      - SECURE_CSRF=${SECURE_CSRF:-false}
+      - SECURE_SSRF=${SECURE_SSRF:-false}
+      - SECURE_VALIDATION=${SECURE_VALIDATION:-false}
+      - SECURE_ERRORS=${SECURE_ERRORS:-false}
+      - SECURE_LOGGING=${SECURE_LOGGING:-false}
+    volumes:
+      - api_data:/app/data
+      - api_logs:/app/logs
+    networks:
+      - public_net
+      - internal_net
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:5173:5173"
+    environment:
+      - VITE_API_URL=http://127.0.0.1:3001
+      - VITE_EVIL_SITE_URL=http://127.0.0.1:4000
+    networks:
+      - public_net
+
+volumes:
+  mongo_data:
+  api_data:
+  api_logs:
+
+networks:
+  public_net:
+  internal_net:
+    internal: true
