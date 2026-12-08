@@ -43,12 +43,20 @@ function seedSqliteData(database) {
     'INSERT INTO sales_report (item_name, category, quantity_sold, revenue, sold_date) VALUES (?, ?, ?, ?, ?)'
   );
   const rows = [
-    ['Doro Wat', 'Main', 42, 756.0, '2026-12-01'],
-    ['Kitfo', 'Main', 28, 532.0, '2026-12-01'],
-    ['Beyaynetu Platter', 'Platter', 55, 935.0, '2026-12-02'],
-    ['Tibs', 'Main', 36, 612.0, '2026-12-02'],
-    ['Tej (Honey Wine)', 'Drink', 64, 512.0, '2026-12-03'],
-    ['Ethiopian Coffee (Buna)', 'Drink', 89, 356.0, '2026-12-03'],
+    ['Doro Wat', 'Main', 18, 9360.0, '2026-11-18'],
+    ['Beyaynetu Platter', 'Platter', 24, 11040.0, '2026-11-18'],
+    ['Kitfo', 'Main', 14, 8120.0, '2026-11-22'],
+    ['Tibs', 'Main', 21, 11340.0, '2026-11-22'],
+    ['Tej (Honey Wine)', 'Drink', 32, 7680.0, '2026-11-25'],
+    ['Ethiopian Coffee (Buna)', 'Drink', 48, 5280.0, '2026-11-25'],
+    ['Doro Wat', 'Main', 25, 13000.0, '2026-11-29'],
+    ['Beyaynetu Platter', 'Platter', 31, 14260.0, '2026-11-29'],
+    ['Injera Basket', 'Main', 44, 5280.0, '2026-12-01'],
+    ['Kitfo', 'Main', 19, 11020.0, '2026-12-01'],
+    ['Tibs', 'Main', 27, 14580.0, '2026-12-03'],
+    ['Baklava', 'Dessert', 22, 3960.0, '2026-12-03'],
+    ['Ethiopian Coffee (Buna)', 'Drink', 61, 6710.0, '2026-12-05'],
+    ['Tej (Honey Wine)', 'Drink', 39, 9360.0, '2026-12-05'],
   ];
   for (const r of rows) {
     insertSale.run(...r);

@@ -13,6 +13,7 @@ const ordersRoutes = require('./routes/orders');
 const reportsRoutes = require('./routes/reports');
 const rolesRoutes = require('./routes/roles');
 const logsRoutes = require('./routes/logs');
+const labRoutes = require('./routes/lab');
 
 const app = express();
 
@@ -82,6 +83,7 @@ app.use('/api', ordersRoutes);
 app.use('/api', reportsRoutes);
 app.use('/api', rolesRoutes);
 app.use('/api', logsRoutes);
+app.use('/api', labRoutes);
 
 app.use(errorHandler);
 

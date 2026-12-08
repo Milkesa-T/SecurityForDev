@@ -26,6 +26,12 @@ router.post('/sessions/scan', async (req, res, next) => {
   try {
     const { tableId, guestName } = req.body;
     const isNum = /^\d+$/.test(String(tableId));
+
+    if (isEnabled('SECURE_IDOR') && isNum) {
+      // SECURE (A01): Reject sequential table numbers; require unguessable table UUID from QR code.
+      return res.status(400).json({ error: 'Sequential table IDs are disabled. Scan the table QR UUID.' });
+    }
+
     const table = isNum
       ? await Table.findOne({ tableNumber: Number(tableId) })
       : await Table.findOne({ uuid: String(tableId) });
@@ -166,6 +172,12 @@ router.get('/tables/:id/orders', async (req, res, next) => {
   try {
     const idParam = req.params.id;
     const isNum = /^\d+$/.test(idParam);
+
+    if (isEnabled('SECURE_IDOR') && isNum && !(req.user && req.permissions.includes('orders:read'))) {
+      // SECURE (A01): Reject sequential table numbers for guests; require UUID + active DiningSession.
+      return res.status(403).json({ error: 'Sequential table IDs are disabled. Use your dining session.' });
+    }
+
     const table = isNum
       ? await Table.findOne({ tableNumber: Number(idParam) })
       : await Table.findOne({ uuid: idParam });
@@ -211,6 +223,47 @@ router.get('/tables/:id/orders', async (req, res, next) => {
     // Only return orders belonging to THIS dining session, never previous guests' history!
     const orders = await Order.find({ sessionId: check.session.sessionId }).sort({ createdAt: -1 });
     return res.json({ table, session: { sessionId: check.session.sessionId, status: check.session.status }, orders });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.get('/sessions/:sessionId/status', async (req, res, next) => {
+  try {
+    const session = await DiningSession.findOne({ sessionId: req.params.sessionId });
+    if (!session) return res.status(404).json({ error: 'Dining session not found' });
+    return res.json({
+      sessionId: session.sessionId,
+      tableNumber: session.tableNumber,
+      status: session.status,
+      billRequested: session.billRequested,
+      expiresAt: session.expiresAt,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/sessions/:sessionId/request-bill', async (req, res, next) => {
+  try {
+    const session = await DiningSession.findOne({ sessionId: req.params.sessionId });
+    if (!session) return res.status(404).json({ error: 'Dining session not found' });
+    session.billRequested = true;
+    await session.save();
+    return res.json({ ok: true, billRequested: true });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/sessions/:sessionId/feedback', async (req, res, next) => {
+  try {
+    const session = await DiningSession.findOne({ sessionId: req.params.sessionId });
+    if (!session) return res.status(404).json({ error: 'Dining session not found' });
+    session.feedbackRating = Number(req.body?.rating || 5);
+    session.feedbackComment = String(req.body?.comment || '').slice(0, 300);
+    await session.save();
+    return res.json({ ok: true });
   } catch (err) {
     return next(err);
   }
