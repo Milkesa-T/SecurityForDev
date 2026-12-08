@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { apiFetch, setCsrfToken } from '../api/client';
+import BrandLogo from '../components/BrandLogo';
 
 export default function StaffLoginPage({ onAuthChange }) {
   const navigate = useNavigate();
+  const [tab, setTab] = useState('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [regUsername, setRegUsername] = useState('');
+  const [regName, setRegName] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regRole, setRegRole] = useState('waiter');
   const [msg, setMsg] = useState('');
@@ -24,10 +27,9 @@ export default function StaffLoginPage({ onAuthChange }) {
       });
       setCsrfToken(data.csrfToken);
       if (onAuthChange) await onAuthChange();
-      setMsg(`Logged in as ${data.user.displayName} (${data.user.role})`);
       if (data.user.role === 'kitchen') navigate('/kitchen');
       else if (data.user.role === 'cashier') navigate('/cashier');
-      else if (data.user.role === 'admin') navigate('/admin');
+      else navigate('/admin');
     } catch (error) {
       setErr(error.message);
     }
@@ -40,52 +42,72 @@ export default function StaffLoginPage({ onAuthChange }) {
     try {
       const data = await apiFetch('/api/register', {
         method: 'POST',
-        body: JSON.stringify({ username: regUsername, password: regPassword, role: regRole }),
+        body: JSON.stringify({
+          username: regUsername,
+          displayName: regName || regUsername,
+          password: regPassword,
+          role: regRole,
+        }),
       });
-      setMsg(`Registered ${data.user.username} with role: ${data.user.role}${data.flag ? ` (${data.flag})` : ''}`);
+      setMsg(`Account created for ${data.user.username} (${data.user.role}). You may now sign in.`);
+      setTab('login');
     } catch (error) {
       setErr(error.message);
     }
   }
 
   return (
-    <div className="grid">
-      <div className="card">
-        <h2>Staff Login</h2>
-        <form onSubmit={handleLogin}>
-          <label>Username</label>
-          <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="abebe_chef" />
-          <label>Password</label>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <label>TOTP Code (if MFA enabled)</label>
-          <input value={totpCode} onChange={(e) => setTotpCode(e.target.value)} placeholder="Optional 6-digit code" />
-          <button type="submit">Sign In</button>
-        </form>
-        {msg && <p style={{ color: 'var(--success)' }}>{msg}</p>}
-        {err && <p style={{ color: 'var(--danger)' }}>{err}</p>}
-      </div>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', background: 'var(--bg)' }}>
+      <div className="sk-card" style={{ maxWidth: 420, width: '100%' }}>
+        <div style={{ marginBottom: '1.25rem' }}>
+          <BrandLogo subtitle="Staff Portal" />
+        </div>
 
-      <div className="card">
-        <h2>Staff Registration</h2>
-        <p style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>
-          Demo accounts: <code>abebe_chef</code> / <code>Kitchen2026!</code>, <code>tigist_cashier</code> /{' '}
-          <code>Cashier2026!</code>, <code>dawit_waiter</code> / <code>Waiter2026!</code>
-        </p>
-        <form onSubmit={handleRegister}>
-          <label>New Username</label>
-          <input value={regUsername} onChange={(e) => setRegUsername(e.target.value)} />
-          <label>Password</label>
-          <input type="password" value={regPassword} onChange={(e) => setRegPassword(e.target.value)} />
-          <label>Role</label>
-          <select value={regRole} onChange={(e) => setRegRole(e.target.value)}>
-            <option value="waiter">waiter</option>
-            <option value="kitchen">kitchen</option>
-            <option value="cashier">cashier</option>
-          </select>
-          <button type="submit" className="secondary">
-            Register
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+          <button type="button" className={tab === 'login' ? 'btn-primary' : 'btn-secondary'} style={{ flex: 1 }} onClick={() => setTab('login')}>
+            Sign In
           </button>
-        </form>
+          <button type="button" className={tab === 'register' ? 'btn-primary' : 'btn-secondary'} style={{ flex: 1 }} onClick={() => setTab('register')}>
+            Register Staff
+          </button>
+        </div>
+
+        {msg && <p style={{ color: 'var(--success)', fontSize: '0.9rem' }}>{msg}</p>}
+        {err && <p style={{ color: 'var(--danger)', fontSize: '0.9rem' }}>{err}</p>}
+
+        {tab === 'login' ? (
+          <form onSubmit={handleLogin}>
+            <label htmlFor="login-user">Username</label>
+            <input id="login-user" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="e.g., abebe_chef" required />
+            <label htmlFor="login-pw">Password</label>
+            <input id="login-pw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <label htmlFor="login-totp">Authenticator Code (if enabled)</label>
+            <input id="login-totp" value={totpCode} onChange={(e) => setTotpCode(e.target.value)} placeholder="6-digit code (optional)" />
+            <button type="submit" style={{ width: '100%' }}>Sign In</button>
+          </form>
+        ) : (
+          <form onSubmit={handleRegister}>
+            <label htmlFor="reg-user">Username</label>
+            <input id="reg-user" value={regUsername} onChange={(e) => setRegUsername(e.target.value)} required />
+            <label htmlFor="reg-name">Full Name</label>
+            <input id="reg-name" value={regName} onChange={(e) => setRegName(e.target.value)} />
+            <label htmlFor="reg-pw">Password</label>
+            <input id="reg-pw" type="password" value={regPassword} onChange={(e) => setRegPassword(e.target.value)} required />
+            <label htmlFor="reg-role">Department</label>
+            <select id="reg-role" value={regRole} onChange={(e) => setRegRole(e.target.value)}>
+              <option value="waiter">Waiter</option>
+              <option value="kitchen">Kitchen</option>
+              <option value="cashier">Cashier</option>
+            </select>
+            <button type="submit" style={{ width: '100%' }}>Create Account</button>
+          </form>
+        )}
+
+        <div style={{ marginTop: '1rem', textAlign: 'center', fontSize: '0.84rem', color: 'var(--muted)' }}>
+          <Link to="/table/1" style={{ color: 'var(--primary)' }}>Guest QR Menu</Link> ·{' '}
+          <Link to="/kitchen" style={{ color: 'var(--primary)' }}>Kitchen</Link> ·{' '}
+          <Link to="/cashier" style={{ color: 'var(--primary)' }}>Cashier</Link>
+        </div>
       </div>
     </div>
   );
